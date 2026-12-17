@@ -8,10 +8,32 @@ const USAGE = [
   '  node src/app.js overdue                         phiếu quá hạn chưa trả',
 ];
 
+const { readData } = require('./store');
+
+// Mã gõ vào: bỏ khoảng trắng hai đầu, viết hoa (' s03 ' -> 'S03').
+function cleanCode(s) {
+  return String(s).trim().toUpperCase();
+}
+
+// Số bản còn của một sách = copies trừ số phiếu chưa trả của sách đó.
+function availableCopies(book, loans) {
+  return book.copies - loans.filter(loan => loan.book === book.code && loan.return_date === null).length;
+}
+
+// books: mỗi sách một dòng theo thứ tự trong books.json.
+function books() {
+  const loans = readData('loans');
+  const lines = readData('books').map(book =>
+    `${book.code} | ${book.name} | ${book.author} | còn ${availableCopies(book, loans)}/${book.copies}`);
+  return { code: 0, lines };
+}
+
 // Chạy một lệnh. params: mảng chữ sau "node src/app.js", ví dụ ['borrow', 'S03', 'BD05'].
 // Trả { code: mã thoát, lines: các dòng in ra màn hình (console.log), errors: các dòng báo lỗi (console.error) }.
-// Chưa làm lệnh nào: lệnh nào cũng trả cách dùng, mã thoát 1.
+// Không gõ lệnh hoặc lệnh không có: trả cách dùng, mã thoát 1.
 function run(params) {
+  const [command] = params;
+  if (command === 'books') return books();
   return { code: 1, errors: USAGE };
 }
 
@@ -22,4 +44,4 @@ if (require.main === module) {
   process.exitCode = result.code;
 }
 
-module.exports = { run, USAGE };
+module.exports = { run, USAGE, cleanCode, availableCopies };
