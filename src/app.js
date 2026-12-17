@@ -10,6 +10,7 @@ const USAGE = [
 
 const { readData, writeData } = require('./store');
 const { today, addDays, daysBetween, formatDate } = require('./dates');
+const { fold } = require('./text');
 
 // Mã gõ vào: bỏ khoảng trắng hai đầu, viết hoa (' s03 ' -> 'S03').
 function cleanCode(s) {
@@ -99,6 +100,21 @@ function overdue() {
   return { code: 0, lines: lines.length ? lines : ['Không có phiếu quá hạn'] };
 }
 
+// search <từ khóa>: sách có tên hoặc tác giả chứa từ khóa (không phân biệt dấu, hoa thường), kèm còn hay hết bản.
+function search(words) {
+  const keyword = words.join(' ').trim();
+  const key = fold(keyword);
+  const loans = readData('loans');
+  const lines = readData('books')
+    .filter(book => fold(book.name).includes(key) || fold(book.author).includes(key))
+    .map(book => {
+      const left = availableCopies(book, loans);
+      const state = left > 0 ? `còn ${left}/${book.copies}` : `hết (0/${book.copies})`;
+      return `${book.code} | ${book.name} | ${book.author} | ${state}`;
+    });
+  return { code: 0, lines };
+}
+
 // Chạy một lệnh. params: mảng chữ sau "node src/app.js", ví dụ ['borrow', 'S03', 'BD05'].
 // Trả { code: mã thoát, lines: các dòng in ra màn hình (console.log), errors: các dòng báo lỗi (console.error) }.
 // Không gõ lệnh hoặc lệnh không có: trả cách dùng, mã thoát 1.
@@ -108,6 +124,7 @@ function run(params) {
   if (command === 'borrow') return borrow(params[1], params[2]);
   if (command === 'return') return returnLoan(params[1]);
   if (command === 'overdue') return overdue();
+  if (command === 'search') return search(params.slice(1));
   return { code: 1, errors: USAGE };
 }
 
