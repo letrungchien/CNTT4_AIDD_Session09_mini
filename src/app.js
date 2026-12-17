@@ -35,16 +35,36 @@ function nextLoanCode(loans) {
   return 'PM' + String(max + 1).padStart(3, '0');
 }
 
+// Phiếu quá hạn: chưa trả và due_date trước ngày day (hạn đúng hôm nay chưa quá hạn).
+function isOverdue(loan, day) {
+  return loan.return_date === null && loan.due_date < day;
+}
+
+// Một câu lỗi do người dùng gõ: in bằng console.error, mã thoát 1.
+function fail(message) {
+  return { code: 1, errors: [message] };
+}
+
 // borrow <mã sách> <mã bạn đọc>: thêm phiếu mới, hạn trả sau 14 ngày.
+// Kiểm lỗi theo đúng thứ tự của hợp đồng; gặp lỗi đầu tiên thì dừng, không ghi dữ liệu.
 function borrow(bookParam, readerParam) {
-  const bookCode = cleanCode(bookParam);
-  const readerCode = cleanCode(readerParam);
+  const bookText = String(bookParam || '').trim();
+  const readerText = String(readerParam || '').trim();
+  if (!bookText || !readerText) return fail('Cách dùng: node src/app.js borrow <mã sách> <mã bạn đọc>');
+  const book = readData('books').find(b => b.code === cleanCode(bookText));
+  if (!book) return fail(`Không có sách ${bookText}`);
+  const reader = readData('readers').find(r => r.code === cleanCode(readerText));
+  if (!reader) return fail(`Không có bạn đọc ${readerText}`);
   const loans = readData('loans');
   const day = today();
+  const readerLoans = loans.filter(l => l.reader === reader.code && l.return_date === null);
+  if (readerLoans.some(l => isOverdue(l, day))) return fail(`${reader.code} có sách quá hạn, cần trả trước khi mượn`);
+  if (readerLoans.length >= 3) return fail(`${reader.code} đang mượn 3 cuốn, không mượn thêm được`);
+  if (availableCopies(book, loans) <= 0) return fail(`Sách ${book.code} đã hết bản`);
   const loan = {
     code: nextLoanCode(loans),
-    book: bookCode,
-    reader: readerCode,
+    book: book.code,
+    reader: reader.code,
     borrow_date: day,
     due_date: addDays(day, 14),
     return_date: null,
@@ -71,4 +91,4 @@ if (require.main === module) {
   process.exitCode = result.code;
 }
 
-module.exports = { run, USAGE, cleanCode, availableCopies, nextLoanCode };
+module.exports = { run, USAGE, cleanCode, availableCopies, nextLoanCode, isOverdue };
