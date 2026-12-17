@@ -8,7 +8,8 @@ const USAGE = [
   '  node src/app.js overdue                         phiếu quá hạn chưa trả',
 ];
 
-const { readData } = require('./store');
+const { readData, writeData } = require('./store');
+const { today, addDays, formatDate } = require('./dates');
 
 // Mã gõ vào: bỏ khoảng trắng hai đầu, viết hoa (' s03 ' -> 'S03').
 function cleanCode(s) {
@@ -28,12 +29,38 @@ function books() {
   return { code: 0, lines };
 }
 
+// Mã phiếu mới = số lớn nhất đang có cộng 1, đủ 3 chữ số (PM009 -> PM010).
+function nextLoanCode(loans) {
+  const max = loans.reduce((m, loan) => Math.max(m, Number(loan.code.slice(2)) || 0), 0);
+  return 'PM' + String(max + 1).padStart(3, '0');
+}
+
+// borrow <mã sách> <mã bạn đọc>: thêm phiếu mới, hạn trả sau 14 ngày.
+function borrow(bookParam, readerParam) {
+  const bookCode = cleanCode(bookParam);
+  const readerCode = cleanCode(readerParam);
+  const loans = readData('loans');
+  const day = today();
+  const loan = {
+    code: nextLoanCode(loans),
+    book: bookCode,
+    reader: readerCode,
+    borrow_date: day,
+    due_date: addDays(day, 14),
+    return_date: null,
+  };
+  loans.push(loan);
+  writeData('loans', loans);
+  return { code: 0, lines: [`Đã tạo phiếu ${loan.code}: ${loan.book} cho ${loan.reader}, hạn trả ${formatDate(loan.due_date)}`] };
+}
+
 // Chạy một lệnh. params: mảng chữ sau "node src/app.js", ví dụ ['borrow', 'S03', 'BD05'].
 // Trả { code: mã thoát, lines: các dòng in ra màn hình (console.log), errors: các dòng báo lỗi (console.error) }.
 // Không gõ lệnh hoặc lệnh không có: trả cách dùng, mã thoát 1.
 function run(params) {
   const [command] = params;
   if (command === 'books') return books();
+  if (command === 'borrow') return borrow(params[1], params[2]);
   return { code: 1, errors: USAGE };
 }
 
@@ -44,4 +71,4 @@ if (require.main === module) {
   process.exitCode = result.code;
 }
 
-module.exports = { run, USAGE, cleanCode, availableCopies };
+module.exports = { run, USAGE, cleanCode, availableCopies, nextLoanCode };
