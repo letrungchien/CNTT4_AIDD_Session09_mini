@@ -6,6 +6,7 @@ const USAGE = [
   '  node src/app.js borrow <mã sách> <mã bạn đọc>   tạo phiếu mượn, hạn trả sau 14 ngày',
   '  node src/app.js return <mã phiếu>               trả sách',
   '  node src/app.js overdue                         phiếu quá hạn chưa trả',
+  '  node src/app.js search <từ khóa>                tìm sách theo tên hoặc tác giả',
 ];
 
 const { readData, writeData } = require('./store');
@@ -103,6 +104,7 @@ function overdue() {
 // search <từ khóa>: sách có tên hoặc tác giả chứa từ khóa (không phân biệt dấu, hoa thường), kèm còn hay hết bản.
 function search(words) {
   const keyword = words.join(' ').trim();
+  if (!keyword) return fail('Cách dùng: node src/app.js search <từ khóa>');
   const key = fold(keyword);
   const loans = readData('loans');
   const lines = readData('books')
@@ -112,7 +114,7 @@ function search(words) {
       const state = left > 0 ? `còn ${left}/${book.copies}` : `hết (0/${book.copies})`;
       return `${book.code} | ${book.name} | ${book.author} | ${state}`;
     });
-  return { code: 0, lines };
+  return { code: 0, lines: lines.length ? lines : [`Không có sách nào khớp "${keyword}"`] };
 }
 
 // Chạy một lệnh. params: mảng chữ sau "node src/app.js", ví dụ ['borrow', 'S03', 'BD05'].

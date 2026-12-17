@@ -4,7 +4,8 @@
 ## Lệnh
 - Cài đặt dependencies: `npm install`
 - Chạy kiểm thử: `npm test`
-- Chạy ứng dụng: `npm start`
+- Chạy ứng dụng trên bản sao dữ liệu: `node scripts/try.js books`
+- Thử lệnh tìm sách trên bản sao dữ liệu: `node scripts/try.js search mang`
 
 ## Cấu trúc thư mục
 - `src/`: Chứa mã nguồn ứng dụng.
